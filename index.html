@@ -1,0 +1,316 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Taka ATM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one ATM machine centered, with a rules panel beside it on wide screens and below it on phones. */
+:root{
+  --bg:#EDF0EC; --fg:#16231E; --muted:#5B6B64; --line:#CBD4CE; --card:#F8FAF7;
+  --accent:#1F6F54; --danger:#B3362B;
+  --body:#22403A; --body-edge:#17302B; --screen:#CFE9DB; --screen-ink:#0E2B21; --screen-dim:#3F6556;
+  --key:#EAF1EC; --key-ink:#16231E; --slot:#0D1A16;
+  --go:#3FA27A; --clear:#E3A93B; --stop:#D2564A;
+  --note1:#E3A93B; --note1-ink:#4A3208; --note2:#8CC4B0; --note2-ink:#0E3A2B;
+  --font-head:"Space Grotesk",system-ui,sans-serif;
+  --font-body:Inter,system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1512; --fg:#E6EEE9; --muted:#93A59C; --line:#26352E; --card:#141E1A;
+    --accent:#4FC196; --danger:#EF8277; --body:#1B352F; --body-edge:#10231F; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1512; --fg:#E6EEE9; --muted:#93A59C; --line:#26352E; --card:#141E1A;
+  --accent:#4FC196; --danger:#EF8277; --body:#1B352F; --body-edge:#10231F; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;
+  padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-family:var(--font-head);font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 26px;max-width:60ch}
+.stage{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.atm{margin:0 auto}}
+
+.atm{width:100%;max-width:420px;background:var(--body);border:2px solid var(--body-edge);border-radius:22px;padding:18px;display:grid;gap:16px;color:#E6EEE9}
+.brand{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-head);font-weight:700;letter-spacing:.14em;font-size:13px;color:#BFD6CB}
+.brand .led{width:9px;height:9px;border-radius:50%;background:#5DCAA5;box-shadow:0 0 0 3px rgba(93,202,165,.25)}
+.screen{background:var(--screen);color:var(--screen-ink);border-radius:12px;border:3px solid #0B1A15;min-height:250px;padding:14px 16px;font-family:var(--font-mono);font-size:14px;display:flex;flex-direction:column;gap:10px}
+.scr-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--screen-dim);border-bottom:1px dashed var(--screen-dim);padding-bottom:6px}
+.scr-title{font-weight:500;font-size:16px;margin:0}
+.scr-text{margin:0;color:var(--screen-ink)}
+.scr-hint{margin:0;font-size:12px;color:var(--screen-dim)}
+.msg{margin:0;font-size:13px;font-weight:500;min-height:1.3em}
+.msg.bad{color:#8A1F15}.msg.ok{color:#0F5A3F}
+.entry{margin-top:auto;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.45);border-radius:6px;padding:8px 10px;font-size:20px;min-height:44px;letter-spacing:.12em;word-break:break-all}
+.entry .caret{width:2px;height:1.1em;background:var(--screen-ink);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip,.sbtn{font:inherit;font-size:13px;border:1.5px solid var(--screen-ink);background:transparent;color:var(--screen-ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+.chip:hover,.sbtn:hover{background:var(--screen-ink);color:var(--screen)}
+.sbtn.primary{background:var(--screen-ink);color:var(--screen)}
+.sbtn.primary:hover{opacity:.85}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.screen.captured{background:#F0C9C4;color:#4A0F09}
+
+.panel{display:grid;grid-template-columns:repeat(3,1fr) 1fr;gap:8px}
+.keys{grid-column:1 / 4;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.side{display:grid;gap:8px;grid-template-rows:repeat(4,1fr)}
+.k{font-family:var(--font-mono);font-size:18px;font-weight:500;border:0;border-radius:8px;padding:11px 0;background:var(--key);color:var(--key-ink);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35);transition:transform .06s,box-shadow .06s}
+.k:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.k:focus-visible,.chip:focus-visible,.sbtn:focus-visible{outline:3px solid #F5D77A;outline-offset:2px}
+.k:disabled{opacity:.45;cursor:not-allowed}
+.k.go{background:var(--go);color:#06241A;font-size:13px}
+.k.clear{background:var(--clear);color:#3C2905;font-size:13px}
+.k.stop{background:var(--stop);color:#fff;font-size:13px}
+.k.blank{visibility:hidden}
+
+.slots{display:grid;gap:12px}
+.slot-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9DB8AC;margin:0 0 4px}
+.slot{background:var(--slot);border-radius:6px;height:12px}
+.card-slot{width:110px}
+.tray{background:var(--slot);border-radius:8px;min-height:58px;padding:8px;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start}
+.tray .empty{font-size:12px;color:#6F8A7E;align-self:center}
+.note{width:52px;height:26px;border-radius:3px;font-family:var(--font-mono);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;animation:drop .35s ease-out both}
+.note.n1000{background:var(--note1);color:var(--note1-ink)}
+.note.n500{background:var(--note2);color:var(--note2-ink)}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+.paper{background:#FBFAF5;color:#1D1D1A;font-family:var(--font-mono);font-size:11.5px;line-height:1.5;padding:10px 12px;border-radius:0 0 6px 6px;white-space:pre-wrap;overflow-x:auto;animation:feed .5s ease-out both;transform-origin:top}
+.paper[hidden]{display:none}
+@keyframes feed{from{transform:scaleY(.2);opacity:0}to{transform:none;opacity:1}}
+
+.rules{display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h2{font-family:var(--font-head);font-size:17px;margin:0 0 10px}
+.card ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.card code{font-family:var(--font-mono);font-size:13px;background:rgba(127,127,127,.15);padding:1px 5px;border-radius:4px}
+.log{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-family:var(--font-mono);font-size:13px}
+.log li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.log .none{color:var(--muted);font-family:var(--font-body)}
+.tip{color:var(--muted);font-size:13px;margin:0}
+@media (prefers-reduced-motion:reduce){.note,.paper,.entry .caret{animation:none}.k{transition:none}}
+</style>
+
+<div class="wrap">
+  <h1>Taka ATM</h1>
+  <p class="lede">A working ATM simulator. PIN is <code>1234</code>. You get 3 tries before the card is captured, then you can withdraw in multiples of 500 up to 20,000 Taka.</p>
+
+  <div class="stage">
+    <section class="atm" aria-label="ATM machine">
+      <div class="brand"><span>ATM</span><span class="led" aria-hidden="true"></span></div>
+
+      <div class="screen" id="screen" aria-live="polite">
+        <div class="scr-head"><span id="scr-step">Card inserted</span><span id="scr-bal"></span></div>
+        <div id="scr-body"></div>
+        <div class="entry" id="entry"><span id="entry-val"></span><i class="caret" aria-hidden="true"></i></div>
+      </div>
+
+      <div class="panel">
+        <div class="keys" id="keys">
+          <button class="k" data-k="1">1</button><button class="k" data-k="2">2</button><button class="k" data-k="3">3</button>
+          <button class="k" data-k="4">4</button><button class="k" data-k="5">5</button><button class="k" data-k="6">6</button>
+          <button class="k" data-k="7">7</button><button class="k" data-k="8">8</button><button class="k" data-k="9">9</button>
+          <button class="k blank" tabindex="-1" aria-hidden="true">.</button><button class="k" data-k="0">0</button><button class="k blank" tabindex="-1" aria-hidden="true">.</button>
+        </div>
+        <div class="side">
+          <button class="k go" data-k="enter" aria-label="Enter">ENTER</button>
+          <button class="k clear" data-k="clear" aria-label="Clear">CLEAR</button>
+          <button class="k stop" data-k="cancel" aria-label="Cancel">CANCEL</button>
+        </div>
+      </div>
+
+      <div class="slots">
+        <div><p class="slot-label">Card slot</p><div class="slot card-slot"></div></div>
+        <div><p class="slot-label">Cash tray</p><div class="tray" id="tray"><span class="empty">Empty</span></div></div>
+        <div><p class="slot-label">Receipt</p><div class="slot"></div><div class="paper" id="paper" hidden></div></div>
+      </div>
+    </section>
+
+    <aside class="rules">
+      <div class="card">
+        <h2>How it works</h2>
+        <ul>
+          <li>Enter the PIN and press ENTER. A wrong PIN shows how many chances are left.</li>
+          <li>Type an amount, or tap a quick amount. Enter <code>0</code> to cancel.</li>
+          <li>Amounts must be a multiple of 500, no more than 20,000, and no more than your balance.</li>
+          <li>Notes are paid in 1000 Taka notes first, then one 500 Taka note if needed.</li>
+        </ul>
+        <p class="tip" style="margin-top:10px">Your keyboard works too: digits, Backspace, Enter, Esc, and Y or N for another transaction.</p>
+      </div>
+      <div class="card">
+        <h2>Session history</h2>
+        <ul class="log" id="log"><li class="none">No withdrawals yet.</li></ul>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  var CORRECT_PIN = "1234", START_BALANCE = 25000, MAX_TRIES = 3, LIMIT = 20000;
+  var S;
+  function fresh(){ S = {state:"pin", balance:START_BALANCE, attempt:0, entry:"", msg:"", kind:"", history:[]}; }
+  fresh();
+
+  var $ = function(id){ return document.getElementById(id); };
+  var fmt = function(n){ return Number(n).toLocaleString("en-US"); };
+
+  function setMsg(text, kind){ S.msg = text; S.kind = kind || ""; }
+
+  function renderScreen(){
+    var scr = $("screen"), body = $("scr-body"), entry = $("entry");
+    scr.classList.toggle("captured", S.state === "captured");
+    $("scr-bal").textContent = (S.state === "amount" || S.state === "again") ? "Balance " + fmt(S.balance) + " Taka" : "";
+    var h = "", step = "";
+    var msg = '<p class="msg ' + S.kind + '">' + (S.msg || "&nbsp;") + '</p>';
+    entry.style.display = (S.state === "pin" || S.state === "amount") ? "flex" : "none";
+
+    if (S.state === "pin"){
+      step = "Step 1 of 2: PIN";
+      h = '<p class="scr-title">Welcome to ATM</p><p class="scr-text">Enter your PIN</p>' + msg;
+      $("entry-val").textContent = "*".repeat(S.entry.length);
+    } else if (S.state === "amount"){
+      step = "Step 2 of 2: Amount";
+      h = '<p class="scr-title">Available Balance: ' + fmt(S.balance) + ' Taka</p>' +
+          '<p class="scr-text">Enter withdrawal amount</p>' +
+          '<p class="scr-hint">Multiples of 500, max ' + fmt(LIMIT) + '. Enter 0 to cancel.</p>' +
+          '<div class="chips">' + [500,1000,5000,10000].map(function(a){ return '<button class="chip" data-amt="' + a + '">' + fmt(a) + '</button>'; }).join("") + '</div>' + msg;
+      $("entry-val").textContent = S.entry;
+    } else if (S.state === "again"){
+      step = "Transaction done";
+      h = '<p class="scr-title">Transaction Successful!</p><p class="scr-text">Another Transaction?</p>' +
+          '<div class="row"><button class="sbtn primary" data-yn="y">Y: Yes</button><button class="sbtn" data-yn="n">N: No</button></div>' + msg;
+    } else if (S.state === "end"){
+      step = "Session ended";
+      h = '<p class="scr-title">Thank you for using ATM!</p><p class="scr-text">Final Balance: ' + fmt(S.balance) + ' Taka</p>' + msg +
+          '<div class="row"><button class="sbtn primary" data-restart="1">Start over</button></div>';
+    } else if (S.state === "captured"){
+      step = "Card retained";
+      h = '<p class="scr-title">Your card has been captured!</p><p class="scr-text">Three wrong PIN attempts. Please contact your bank.</p>' +
+          '<div class="row"><button class="sbtn primary" data-restart="1">Insert new card</button></div>';
+    }
+    $("scr-step").textContent = step;
+    body.innerHTML = h;
+    var off = S.state !== "pin" && S.state !== "amount";
+    document.querySelectorAll(".k[data-k]").forEach(function(b){ b.disabled = off; });
+  }
+
+  function renderLog(){
+    var el = $("log");
+    if (!S.history.length){ el.innerHTML = '<li class="none">No withdrawals yet.</li>'; return; }
+    el.innerHTML = S.history.map(function(t){
+      return '<li><span>' + fmt(t.amount) + ' Taka</span><span>' + t.n1000 + ' x 1000, ' + t.n500 + ' x 500</span></li>';
+    }).join("");
+  }
+
+  function render(){ renderScreen(); renderLog(); }
+
+  function press(d){
+    if (S.state !== "pin" && S.state !== "amount") return;
+    var max = S.state === "pin" ? 6 : 6;
+    if (S.entry.length >= max) return;
+    S.entry += d; S.msg = ""; S.kind = ""; render();
+  }
+
+  function submitPin(){
+    if (!S.entry){ setMsg("Please enter your PIN.", "bad"); return render(); }
+    if (S.entry === CORRECT_PIN){
+      S.state = "amount"; S.entry = ""; S.attempt = 0;
+      setMsg("PIN Matched! Welcome to ATM.", "ok"); return render();
+    }
+    S.attempt += 1; S.entry = "";
+    var remaining = MAX_TRIES - S.attempt;
+    if (remaining > 0){ setMsg("Wrong PIN! " + remaining + " chances left.", "bad"); }
+    else { S.state = "captured"; setMsg("", ""); }
+    render();
+  }
+
+  function dispense(amount){
+    var n1000 = Math.floor(amount / 1000), rest = amount % 1000, n500 = Math.floor(rest / 500);
+    S.balance -= amount;
+    S.history.push({amount:amount, n1000:n1000, n500:n500});
+    var tray = $("tray"), t = "";
+    for (var i = 0; i < n1000; i++) t += '<span class="note n1000" style="animation-delay:' + (i * 35) + 'ms">1000</span>';
+    for (var j = 0; j < n500; j++) t += '<span class="note n500" style="animation-delay:' + ((n1000 + j) * 35) + 'ms">500</span>';
+    tray.innerHTML = t;
+    var paper = $("paper");
+    paper.textContent =
+      "========== ATM RECEIPT ==========\n" +
+      "Withdraw Amount: " + amount + " Taka\n" +
+      "1000 Taka Notes: " + n1000 + "\n" +
+      "500 Taka Notes: " + n500 + "\n" +
+      "Remaining Balance: " + S.balance + " Taka\n" +
+      "Transaction Successful!\n" +
+      "=================================";
+    paper.hidden = false;
+    paper.style.animation = "none"; void paper.offsetWidth; paper.style.animation = "";
+  }
+
+  function submitAmount(){
+    if (S.entry === ""){ setMsg("Please enter an amount.", "bad"); return render(); }
+    var amount = parseInt(S.entry, 10); S.entry = "";
+    if (amount === 0){ return endSession("Transaction Cancelled!", ""); }
+    if (amount % 500 !== 0){ setMsg("Please enter a multiple of 500.", "bad"); }
+    else if (amount > LIMIT){ setMsg("Maximum withdrawal limit is " + fmt(LIMIT) + " Taka.", "bad"); }
+    else if (amount > S.balance){ setMsg("Insufficient Balance!", "bad"); }
+    else { dispense(amount); S.state = "again"; setMsg("Please take your cash and receipt.", "ok"); }
+    render();
+  }
+
+  function endSession(text, kind){
+    S.state = "end"; S.entry = ""; setMsg(text, kind); render();
+  }
+
+  function enter(){
+    if (S.state === "pin") submitPin();
+    else if (S.state === "amount") submitAmount();
+  }
+
+  function clearEntry(){ if (S.state === "pin" || S.state === "amount"){ S.entry = ""; S.msg = ""; S.kind = ""; render(); } }
+
+  function cancel(){
+    if (S.state === "pin"){ clearEntry(); }
+    else if (S.state === "amount"){ endSession("Transaction Cancelled!", ""); }
+  }
+
+  function answer(yes){
+    if (S.state !== "again") return;
+    if (yes){ S.state = "amount"; S.entry = ""; setMsg("", ""); }
+    else { S.state = "end"; setMsg("", ""); }
+    render();
+  }
+
+  function restart(){
+    fresh(); $("tray").innerHTML = '<span class="empty">Empty</span>'; $("paper").hidden = true; render();
+  }
+
+  document.addEventListener("click", function(e){
+    var t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.k){
+      var k = t.dataset.k;
+      if (k === "enter") enter(); else if (k === "clear") clearEntry(); else if (k === "cancel") cancel(); else press(k);
+    } else if (t.dataset.amt){ S.entry = t.dataset.amt; S.msg = ""; render(); }
+    else if (t.dataset.yn){ answer(t.dataset.yn === "y"); }
+    else if (t.dataset.restart){ restart(); }
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var tag = e.target && e.target.tagName;
+    if (/^[0-9]$/.test(e.key)){ press(e.key); }
+    else if (e.key === "Backspace"){ if (S.entry){ S.entry = S.entry.slice(0, -1); render(); } }
+    else if (e.key === "Enter" && tag !== "BUTTON"){ enter(); }
+    else if (e.key === "Escape"){ cancel(); }
+    else if (e.key === "y" || e.key === "Y"){ answer(true); }
+    else if (e.key === "n" || e.key === "N"){ answer(false); }
+  });
+
+  render();
+})();
+</script>
+
+</body></html>
